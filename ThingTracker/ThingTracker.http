@@ -1,0 +1,6 @@
+@ThingTracker_HostAddress = http://localhost:5067
+
+GET {{ThingTracker_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

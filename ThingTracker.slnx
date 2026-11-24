@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/AuthenticationService/">
+    <Project Path="ThingTracker/APILayer.csproj" />
+    <Project Path="ThingTrackerDataAccessLayer/DataAccessLayer.csproj" />
+  </Folder>
+  <Folder Name="/ThingTrackerService/">
+    <Project Path="DataAccessLayer/DataAccessLayer.csproj" Id="07d34ae5-827c-4190-bc4b-c7a50625acb1" />
+    <Project Path="ThingTrackerAPILayer/ThingTrackerAPILayer.csproj" Id="c9ed7e9d-26df-402c-814c-baa2993bbd4c" />
+  </Folder>
+</Solution>
