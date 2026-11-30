@@ -18,12 +18,35 @@ namespace DataAccessLayer
             return records;
         }
 
+        /////////////////////////////////////////// GENERAL METHODS ////////////////////////////////////////////////////////////////////////////
+
+        public async Task<List<Account>> GetPastAcceptedContracts(string userID)
+        {
+            if(userID == null)
+            {
+                return null;
+            }
+
+            var listOfContracts = await _context.Accounts.Where(a => (a.Lenderid == userID || a.Borrowerid == userID) && a.Status == "Accepted").ToListAsync();
+            return listOfContracts;
+        }
+
+
+
+
+
+        /////////////////////////////////////////// GENERAL METHODS OVER////////////////////////////////////////////////////////////////////////////
+
 
         /////////////////////////////////////////// LENDER METHODS ////////////////////////////////////////////////////////////////////////////
 
         public async Task<List<Account>> GetPendingContractsForTheLender(string lenderId)
         {
+            Console.WriteLine("Inside the Repository ~ \n");
+            Console.WriteLine($"The lender ID we have recieved is - {lenderId}");
+
             var pendingContractsForTheLender = await _context.Accounts.Where(a => a.Lenderid == lenderId && a.Status == "Pending").ToListAsync();
+            Console.WriteLine($"\nThis is what we have recieved from the database - {pendingContractsForTheLender}");
             return pendingContractsForTheLender;
         }
 
@@ -34,6 +57,9 @@ namespace DataAccessLayer
 
         public async Task<bool> SetAccountData(Account account)
         {
+            Console.WriteLine("\nInside the SetAccount method in repository - \n");
+            Console.WriteLine($"\nThis is the account object pushed into the table - {account} \n");
+
             await _context.Accounts.AddAsync(account);
             try
             {
@@ -44,6 +70,10 @@ namespace DataAccessLayer
             {
                 Console.WriteLine("There has been an error");
                 Console.WriteLine(e.Message);
+                Console.WriteLine(e.ToString());
+
+                Console.WriteLine("\nINNER EXCEPTION DETAILS\n");
+                Console.WriteLine(e.InnerException?.ToString());
                 return false;
             }
 
@@ -74,7 +104,61 @@ namespace DataAccessLayer
             return true;
         }
 
-       
+        //This is for the lender to accept a return request
+        public async Task<bool> AcceptReturnRequestByLender(string transactionId)
+        {
+            Account account = await _context.Accounts.FirstOrDefaultAsync(a => a.Transactionid == transactionId && a.Status == "AwaitingReturnApproval");
+            if (account == null)
+            {
+                Console.WriteLine("No such entry exists here");
+                return false;
+
+            }
+
+            try
+            {
+                account.Status = "Completed";
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch(Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+                return false;
+            }
+            
+
+
+        }
+
+        //This is for the lender to reject a return request.
+        public async Task<bool> RejectReturnRequestByLender(string transactionId)
+        {
+            Account account = await _context.Accounts.FirstOrDefaultAsync(a => a.Transactionid == transactionId && a.Status == "AwaitingReturnApproval");
+            if (account == null)
+            {
+                Console.WriteLine("No such entry exists here");
+                return false;
+
+            }
+
+            try
+            {
+                account.Status = "Accepted"; //reverting to the old status
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+                return false;
+            }
+
+
+
+        }
+
+
 
 
 
@@ -151,6 +235,25 @@ namespace DataAccessLayer
 
         }
 
+        //This is for the borrower to return the item he has borrowed from the lender
+        public async Task<bool>returnItem(string transactionId)
+        {
+            try
+            {
+                Account accountFetched = await _context.Accounts.FirstOrDefaultAsync(a => a.Transactionid == transactionId && a.Status == "Accepted");
+                
+                accountFetched.Status = "AwaitingReturnApproval";
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch(Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+                return false;
+            }
+
+            //Once this is done, the return button will be disabled. The object with details layout will still be visible in the Accepted TAB. However, you won't see the ReturnButton enabled.
+        }
 
 
 

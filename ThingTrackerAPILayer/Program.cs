@@ -19,6 +19,11 @@ namespace ThingTrackerAPILayer
             // Add services to the container.
 
             builder.Services.AddControllers();
+            
+
+            //HttpClient for the ThingTrackerService to the communicate with the Authentication Sercvice
+            builder.Services.AddHttpClient();
+            
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 

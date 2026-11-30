@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using ThingTrackerAPILayer.DTOs;
-
+using System.Net.Http.Headers;
 using CloudinaryDotNet.Actions;
 using Microsoft.Extensions.Options;
 using ThingTrackerAPILayer.Services;
@@ -19,11 +19,13 @@ namespace ThingTrackerAPILayer.Controllers
     {
         Repository _repository;
         CloudinaryService _cloudinaryService;
+        HttpClient _httpClient;
 
-        public AccountController(Repository repository, CloudinaryService cloudinaryService)
+        public AccountController(Repository repository, CloudinaryService cloudinaryService, HttpClient httpClient)
         {
             _repository = repository;
             _cloudinaryService = cloudinaryService;
+            _httpClient = httpClient;
         }
 
 
@@ -32,12 +34,13 @@ namespace ThingTrackerAPILayer.Controllers
         [NonAction]
         public string GenereateTransactionID()
         {
+            Console.WriteLine("\n===================================Inside the Generate TransactionID==================================\n");
             //logic for generating a transactionID
             string result = "";
 
-            char[] alphaNumeric = "1234567890".ToCharArray();
+            char[] alphaNumeric = "1234567890abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray();
 
-            Console.WriteLine("Testing the method by invokling a random character, the 23rd character in the array " + alphaNumeric[22]);
+            //Console.WriteLine("Testing the method by invokling a random character, the 23rd character in the array " + alphaNumeric[22]);
             int diceRoll1 = RandomNumberGenerator.GetInt32(0, 62);
             int diceRoll2 = RandomNumberGenerator.GetInt32(0, 62);
             int diceRoll3 = RandomNumberGenerator.GetInt32(0, 62);
@@ -50,7 +53,7 @@ namespace ThingTrackerAPILayer.Controllers
         }
 
 
-        [Authorize]
+
         //public Task<IActionResult> GetUserObjectFromAuthenticationService()
         //{
         //    //just querying the authentication service for no reason. JUST TO UNDERSTAND CLIENT TO CLIENT COMMUNICATION
@@ -58,13 +61,26 @@ namespace ThingTrackerAPILayer.Controllers
         //}
 
 
-        /////////////////////////////////////////////////////////////////////////TEMPORARY ENDPOINT///////////////////////////////////////////////////////////////
-  
+        /////////////////////////////////////////////////////////////////////////GENERAL ENDPOINT///////////////////////////////////////////////////////////////
+
+        [Authorize]
+        [HttpGet("PastAcceptedContracts")]
+        public async Task<IActionResult> ViewPastAcceptedContracts()
+        {
+            string userID = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            
+            var recievedListOfPastAcceptedContracts = await _repository.GetPastAcceptedContracts(userID);
+            if(recievedListOfPastAcceptedContracts == null)
+            {
+                return BadRequest("Accepted Contract doesn't exist");
+            }
+            return Ok(recievedListOfPastAcceptedContracts);
+
+        }
 
 
 
-
-        /////////////////////////////////////////////////////////////////////////TEMPORARY ENDPOINT///////////////////////////////////////////////////////////////
+        /////////////////////////////////////////////////////////////////////////GENERAL ENDPOINT///////////////////////////////////////////////////////////////
 
         ///////////////////////////////////////////////////////////////////LENDER HTTP METHODS///////////////////////////////////////////////////////////////
 
@@ -79,12 +95,57 @@ namespace ThingTrackerAPILayer.Controllers
             //2) Using the claims of the token, query the Authentication Service, to gather the userId of the lender and the first name associated with the userID
             var lenderId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-
-
             if (lenderId == null)
             {
-                return Unauthorized();
+                return Unauthorized("No such user exists in our database.");
             }
+
+            var token = Request.Headers.Authorization.ToString();
+
+            var borrowerId = dataRecieved.Borrowerid;
+
+            //You also have to check if the borrower exists in the database - 
+            using var request = new HttpRequestMessage(
+                HttpMethod.Get,
+                $"https://localhost:7041/internalAPI/details/check/{borrowerId}");
+
+            request.Headers.Authorization = AuthenticationHeaderValue.Parse(token);
+
+
+            var checkBorrowerStatusResponse = await _httpClient.SendAsync(request);
+
+            bool checkBorrowerStatus = await checkBorrowerStatusResponse.Content.ReadFromJsonAsync<bool>();
+
+
+             if (!checkBorrowerStatus)
+            {
+                return NotFound("Borrower with the ID not found.");
+            }
+
+            using var requestForBorrowerFirstName = new HttpRequestMessage(
+                HttpMethod.Get,
+                $"https://localhost:7041/internalAPI/details/{borrowerId}"
+                );
+
+            requestForBorrowerFirstName.Headers.Authorization = AuthenticationHeaderValue.Parse(token);
+
+            using var requestForLenderFirstName = new HttpRequestMessage(
+                HttpMethod.Get,
+                $"https://localhost:7041/internalAPI/details/{lenderId}"
+                );
+
+            requestForLenderFirstName.Headers.Authorization = AuthenticationHeaderValue.Parse(token);
+
+
+            var lenderFirstNameResponse = await _httpClient.SendAsync(requestForLenderFirstName);
+            var borrowerFirstNameResponse = await _httpClient.SendAsync(requestForBorrowerFirstName);
+
+                  
+    
+            string lenderFirstName = await lenderFirstNameResponse.Content.ReadAsStringAsync();
+            string borrowerFirstName = await borrowerFirstNameResponse.Content.ReadAsStringAsync();
+
+          
             //3) Inital status of the contract
             string status = "Pending";
 
@@ -93,28 +154,40 @@ namespace ThingTrackerAPILayer.Controllers
             var uploadResult = await _cloudinaryService.UploadImage(dataRecieved.Avatar);
 
 
+
+
             //Convert the RecieveDTO object to an Account Object
             Account newRecord = new Account
             {
-                Borrowerid = dataRecieved.Borrowerid,
+                Transactionid = transactionID,
+                Lenderid = lenderId,
+                Borrowerid = borrowerId,
                 AvatarPublicId = uploadResult.PublicId, //added the publicId of the object that we stored in the cloudinary
                 AvatarVersion = uploadResult.Version.ToString(), //added the version name of the image stored in the cloudinary
-                Objectname = dataRecieved.Objectname, 
+                Objectname = dataRecieved.Objectname,
+                Lendername = lenderFirstName,
+                Borrowername = borrowerFirstName,
                 Dateoflending = dataRecieved.Dateoflending,
                 Returndate = dataRecieved.Returndate,
-                Transactionid = transactionID,
-                Status = status
+                Status = status,
+                Timeofagreement = DateTime.UtcNow //CurrentDateandTime - Take sysdateandtime
 
 
             };
 
+            Console.WriteLine("\nTo check if the cloudinary service is working properly or not - \n");
+            Console.WriteLine($"publicId - {newRecord.AvatarPublicId}");
+
             bool result  = await _repository.SetAccountData(newRecord);
             if (!result)
             {
-                return BadRequest();
+                return BadRequest("Couldn't create the contract");
             }
             return Ok("Contract Created");
 
+       
+        
+        
         }
 
         //You are the lender and you want the borrower to accept the contract. You'll see all the methods for the borrower to accept.
@@ -125,7 +198,8 @@ namespace ThingTrackerAPILayer.Controllers
             //You are the lender and you can see what contracts created by you are still to be accepted
             string lenderId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-
+            Console.WriteLine("Inside the OutgoingPendingContracts Method in the API layer~ \n");
+            Console.WriteLine($"The lenderID we have from the request is - {lenderId}");
 
             //for the lender
 
@@ -144,19 +218,46 @@ namespace ThingTrackerAPILayer.Controllers
 
 
         [Authorize]
-        [HttpPost]
+        [HttpDelete]
         public async Task<IActionResult> DeleteContractByLender(string transactionId)
         {
             string lenderId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             bool status = await _repository.DeleteContractByLender(transactionId, lenderId);
             if (!status)
             {
-                return BadRequest();
+                return BadRequest("Contract couldn't be deleted");
             }
             return Ok("Contract Deleted");
         }
 
+        [Authorize]
+        [HttpPost("{transactionId}/acceptReturnRequest")]
+        public async Task<IActionResult> AcceptReturnRequest(string transactionId)
+        {
 
+            string lenderID = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            Console.WriteLine($"The lender is {lenderID}");
+            bool status = await _repository.AcceptReturnRequestByLender(transactionId);
+            if (status)
+            {
+                return Ok("Return request has been accepted by you. Transaction will be marked as Completed");
+            }
+
+            return BadRequest("Return request couldn't be accepted.Contract status stays as Accepted");
+        }
+
+        [Authorize]
+        [HttpPost("{transactionId}/rejectReturnRequest")]
+        public async Task<IActionResult> RejectReturnRequest(string transactionId)
+        {
+            var status = await _repository.RejectReturnRequestByLender(transactionId);
+            if (!status)
+            {
+                return BadRequest("Return couldn't be rejected");
+            }
+
+            return Ok("Return has been rejected");
+        }
 
 
         ////////////////////////////////////////////////////////////////LENDER HTTP METHODS END///////////////////////////////////////////////////////////////
@@ -187,7 +288,7 @@ namespace ThingTrackerAPILayer.Controllers
                 return BadRequest($"The contract couldnot be accepted,{borrowerId} for transaction ID - {transactionId}");
             }
 
-            return Ok();
+            return Ok("Contracted has been accepted");
         }
 
 
@@ -236,10 +337,29 @@ namespace ThingTrackerAPILayer.Controllers
 
             if (!result)
             {
-                return BadRequest();
+                return BadRequest("Couldn't reject the incoming request");
             }
 
-            return Ok();
+            return Ok("Request has been rejected");
+        }
+
+
+        [Authorize]
+        [HttpGet("{transactionId}/ReturnItem")]
+        public async Task<IActionResult> ReturnItem(string transactionId)
+        {
+            //you'll view the contracts you have accepted as borrower. There will be a Return button and you'll just click it to initiate the return process.
+            //Once the Return process is inititaed, it will display on top of the object layout that the item is pending return approval.
+            //You'll change the status of the database entry for this particular item to - AwaitingReturnApproval
+            bool status = await _repository.returnItem(transactionId);
+
+            if (status)
+            {
+                return Ok("Return process is initiated for the item");
+            }
+
+            return BadRequest("The item doesn't exist");
+
         }
 
 

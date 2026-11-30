@@ -98,9 +98,10 @@ namespace APILayer.Controllers
 
         };
 
+            Console.WriteLine($"The first name of the user object recieved is - {userObject.Firstname}");
 
-            string hashedPassword = _passwordHasher.HashPassword(userObject, userDto.Password);
-            userObject.Password = hashedPassword;
+            //string hashedPassword = _passwordHasher.HashPassword(userObject, userDto.Password);
+            //userObject.Password = hashedPassword;
 
             //Notice that we haven't created an id field. Because that's an identity column in the database. We'll
 
@@ -160,6 +161,33 @@ namespace APILayer.Controllers
         }
 
 
+        //Returns the details of the people to the ThingTrackerService, so that they an entry can be created.
+        [Authorize]
+        [HttpGet("/internalAPI/details/{Userid}")]
+        public async Task<string> InteralAPIGetDetails(string Userid)
+        {
+            var userObject = await _repository.GetDetailsUsingUniqueID(Userid);
+            if(userObject == null)
+            {
+                return "DNE";
+            }
+
+            string firstName = userObject.Firstname;
+            return firstName;
+
+
+        }
+
+
+        [Authorize]
+        [HttpGet("/internalAPI/details/check/{borrowerId}")]
+
+        public async Task<bool> InternalAPIBorrowerCheck(string borrowerId)
+        {
+            bool check = await _repository.CheckBorrower(borrowerId);
+            return check;
+        }
+
         //[Authorize]
         //[HttpGet("/getUserUsingUniqueId")]
         //public async Task<IActionResult> Test()
@@ -175,6 +203,7 @@ namespace APILayer.Controllers
         //    return Ok(user);
         //}
 
+        
        
         
 

@@ -57,5 +57,13 @@ namespace DataAccessLayer
             return user;
         }
 
+
+        //return status wherther the borrower even exists or not
+        public async Task<bool> CheckBorrower(string borrowerId)
+        {
+            var status = await _context.Users.AnyAsync(u => u.Userid == borrowerId);
+            Console.WriteLine($"This is what the result in the repository -  {status}");
+            return status;
+        }
     }
 }

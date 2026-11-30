@@ -3,7 +3,7 @@ GO
 
 SELECT * FROM USERS;
 GO
-
+exec sp_help 'USERS';
 INSERT INTO USERS VALUES('Akshat', 'Sharma', 'akshatsharma24@gmail.com','hashedPassword','XA9T6');
 INSERT INTO USERS VALUES('Shashank', 'Saurabh', 'ssaurabh@gmail.com','hashedPasswordNew','XNEW4');
 
@@ -36,5 +36,7 @@ ALTER TABLE dbo.ACCOUNTS
 ALTER COLUMN RETURNDATE DATE NOT NULL;
 
 SELECT * FROM ACCOUNTS;
+
+EXEC sp_help 'ACCOUNTS';
 
 INSERT INTO ACCOUNTS VALUES('T1001' ,'OA3Tu','XA9T6', 'FHSJGHSEJGBJHG', 'HFDKJSAFKJWHF', 'BELT', 'DEB', 'AKSHAT', '2026-08-23', '2025-08-26', 'Pending', '2026-08-23 13:22:00' );
