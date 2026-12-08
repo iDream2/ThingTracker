@@ -20,18 +20,28 @@ namespace DataAccessLayer
 
         /////////////////////////////////////////// GENERAL METHODS ////////////////////////////////////////////////////////////////////////////
 
-        public async Task<List<Account>> GetPastAcceptedContracts(string userID)
+        public async Task<List<Account>> CurrentOngoingContracts(string userID)
         {
             if(userID == null)
             {
                 return null;
             }
 
-            var listOfContracts = await _context.Accounts.Where(a => (a.Lenderid == userID || a.Borrowerid == userID) && a.Status == "Accepted").ToListAsync();
-            return listOfContracts;
+            var listOfOngoingContracts = await _context.Accounts.Where(a => (a.Lenderid == userID || a.Borrowerid == userID) && (a.Status == "Accepted" || a.Status == "AwaitingReturnApproval")).ToListAsync();
+            return listOfOngoingContracts;
+            //If the list is empty, it means the user has no ongoing contracts. If the list is not empty, it means the user has ongoing contracts.
         }
 
-
+        public async Task<List<Account>> CompletedContracts(string userID)
+        {
+            if (userID == null)
+            {
+                return null;
+            }
+            var listOfCompletedContracts = await _context.Accounts.Where(a => (a.Lenderid == userID || a.Borrowerid == userID) && a.Status == "Completed").ToListAsync();
+            return listOfCompletedContracts;
+            //If the list is empty, it means the user has no completed contracts. If the list is not empty, it means the user has completed contracts.
+        }
 
 
 

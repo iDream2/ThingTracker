@@ -64,18 +64,43 @@ namespace ThingTrackerAPILayer.Controllers
         /////////////////////////////////////////////////////////////////////////GENERAL ENDPOINT///////////////////////////////////////////////////////////////
 
         [Authorize]
-        [HttpGet("PastAcceptedContracts")]
-        public async Task<IActionResult> ViewPastAcceptedContracts()
+        [HttpGet("OngoingContracts")]
+        public async Task<IActionResult> OngoingContracts()
         {
+            Console.WriteLine("Currently ongoing contracts available here.");
             string userID = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             
-            var recievedListOfPastAcceptedContracts = await _repository.GetPastAcceptedContracts(userID);
-            if(recievedListOfPastAcceptedContracts == null)
+            if(userID == null)
+            {
+                return BadRequest("User ID not found in the token.");
+            }
+
+            var recievedListOfOngoingContracts = await _repository.CurrentOngoingContracts(userID);
+            if(recievedListOfOngoingContracts  == null)
             {
                 return BadRequest("Accepted Contract doesn't exist");
             }
-            return Ok(recievedListOfPastAcceptedContracts);
+            return Ok(recievedListOfOngoingContracts);
 
+        }
+
+
+        [Authorize]
+        [HttpGet("CompletedContracts")]
+        public async Task<IActionResult> ViewCompletedContracts()
+        {
+            Console.WriteLine("Currently completed contracts available here.");
+            string userID = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (userID == null)
+            {
+                return BadRequest("User ID not found in the token.");
+            }
+            var recievedListOfCompletedContracts = await _repository.CompletedContracts(userID);
+            if (recievedListOfCompletedContracts == null)
+            {
+                return BadRequest("Completed Contract doesn't exist");
+            }
+            return Ok(recievedListOfCompletedContracts);
         }
 
 
@@ -88,13 +113,14 @@ namespace ThingTrackerAPILayer.Controllers
         [HttpPost("createContract")]
         public async Task<IActionResult> CreateContract([FromForm] RecieveDataDTO dataRecieved)
         {
+            Console.WriteLine("\nInside Create Contract Method\n");
             //Things to add -
             //1) Create an unique transactionID and set it to a variable
             string transactionID = GenereateTransactionID();
-
+            Console.WriteLine($"This is the transactionID generated - {transactionID}");
             //2) Using the claims of the token, query the Authentication Service, to gather the userId of the lender and the first name associated with the userID
             var lenderId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
+            Console.WriteLine($"This is the lenderID generated - {lenderId}");
             if (lenderId == null)
             {
                 return Unauthorized("No such user exists in our database.");
@@ -109,13 +135,16 @@ namespace ThingTrackerAPILayer.Controllers
                 HttpMethod.Get,
                 $"https://localhost:7041/internalAPI/details/check/{borrowerId}");
 
+            
             request.Headers.Authorization = AuthenticationHeaderValue.Parse(token);
 
+            Console.WriteLine($"This is the request object-{request}");
 
             var checkBorrowerStatusResponse = await _httpClient.SendAsync(request);
 
             bool checkBorrowerStatus = await checkBorrowerStatusResponse.Content.ReadFromJsonAsync<bool>();
 
+            Console.WriteLine($"Does the borrower exist? - {checkBorrowerStatus}");
 
              if (!checkBorrowerStatus)
             {
@@ -129,6 +158,8 @@ namespace ThingTrackerAPILayer.Controllers
 
             requestForBorrowerFirstName.Headers.Authorization = AuthenticationHeaderValue.Parse(token);
 
+            Console.WriteLine($"Request Object for Borrower's First Name - {requestForBorrowerFirstName}");
+
             using var requestForLenderFirstName = new HttpRequestMessage(
                 HttpMethod.Get,
                 $"https://localhost:7041/internalAPI/details/{lenderId}"
@@ -136,6 +167,7 @@ namespace ThingTrackerAPILayer.Controllers
 
             requestForLenderFirstName.Headers.Authorization = AuthenticationHeaderValue.Parse(token);
 
+            Console.WriteLine($"Request Object for Lender's First Name - {requestForLenderFirstName}");
 
             var lenderFirstNameResponse = await _httpClient.SendAsync(requestForLenderFirstName);
             var borrowerFirstNameResponse = await _httpClient.SendAsync(requestForBorrowerFirstName);
@@ -145,14 +177,32 @@ namespace ThingTrackerAPILayer.Controllers
             string lenderFirstName = await lenderFirstNameResponse.Content.ReadAsStringAsync();
             string borrowerFirstName = await borrowerFirstNameResponse.Content.ReadAsStringAsync();
 
-          
+            Console.WriteLine($"This is the firstName for the lender - {lenderFirstName}");
+            Console.WriteLine($"This is the firstName for the borrower - {borrowerFirstName}");
+
+
             //3) Inital status of the contract
             string status = "Pending";
 
 
             //4) Converting the image to a cloudinary link and getting it's version and the publicId
+            if(dataRecieved.Avatar == null) {
+
+                return BadRequest("Didn't recieve the image from the form");
+            }
+            
             var uploadResult = await _cloudinaryService.UploadImage(dataRecieved.Avatar);
 
+            if (uploadResult == null)
+            {
+                return StatusCode(502, "Image upload returned with no result");
+                    
+            }
+
+            Console.WriteLine($"Cloudinary Status - {uploadResult.StatusCode}");
+            Console.WriteLine($"Public Cloudinary ID for the image - {uploadResult.PublicId}");
+            Console.WriteLine($"Cloudinary Status - {uploadResult.Version}");
+            Console.WriteLine($"Cloudinary Status - {uploadResult?.Error?.Message}");
 
 
 

@@ -1,0 +1,259 @@
+@if (!user()) {
+  <main class="auth-page">
+    <section class="auth-card">
+      <a class="brand" href="/" aria-label="ThingTracker home">
+        <span class="brand-mark">t</span>
+        <span>thingtracker</span>
+      </a>
+      <p class="eyebrow">KEEP GOOD THINGS MOVING</p>
+      <h1>{{ authMode() === 'login' ? 'Welcome back.' : 'Make sharing easier.' }}</h1>
+      <p class="muted">
+        {{ authMode() === 'login'
+          ? 'Sign in to keep track of the things you lend and borrow.'
+          : 'Create an account to start keeping track of what you share.' }}
+      </p>
+
+      @if (error()) {
+        <p class="alert error" role="alert">{{ error() }}</p>
+      }
+      @if (notice()) {
+        <p class="alert success" role="status">{{ notice() }}</p>
+      }
+
+      <form #authForm="ngForm" (ngSubmit)="submitAuth()">
+        @if (authMode() === 'register') {
+          <div class="form-row">
+            <label>
+              First name
+              <input name="firstname" [(ngModel)]="credentials.firstname" required autocomplete="given-name" />
+            </label>
+            <label>
+              Last name
+              <input name="lastname" [(ngModel)]="credentials.lastname" required autocomplete="family-name" />
+            </label>
+          </div>
+        }
+        <label>
+          Email address
+          <input name="email" type="email" [(ngModel)]="credentials.email" required autocomplete="email" />
+        </label>
+        <label>
+          Password
+          <input
+            name="password"
+            type="password"
+            [(ngModel)]="credentials.password"
+            required
+            minlength="5"
+            autocomplete="{{ authMode() === 'login' ? 'current-password' : 'new-password' }}"
+          />
+          @if (authMode() === 'register') {
+            <small>Use at least 5 characters.</small>
+          }
+        </label>
+        <button class="button primary full-width" type="submit" [disabled]="authForm.invalid || busy()">
+          {{ busy() ? 'Please wait…' : authMode() === 'login' ? 'Sign in' : 'Create account' }}
+        </button>
+      </form>
+
+      <p class="switch-auth">
+        {{ authMode() === 'login' ? 'New to ThingTracker?' : 'Already have an account?' }}
+        <button type="button" class="text-button" (click)="setAuthMode(authMode() === 'login' ? 'register' : 'login')">
+          {{ authMode() === 'login' ? 'Create an account' : 'Sign in' }}
+        </button>
+      </p>
+    </section>
+    <aside class="auth-aside">
+      <div class="aside-copy">
+        <span class="aside-kicker">A little more thoughtful.</span>
+        <h2>Borrowed today.<br />Back home tomorrow.</h2>
+        <p>One simple place to keep the details clear, so sharing stays easy.</p>
+      </div>
+      <div class="floating-note">
+        <span class="note-icon">↗</span>
+        <span><strong>Good things are better shared</strong><small>Keep every loan in view.</small></span>
+      </div>
+    </aside>
+  </main>
+} @else {
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="ThingTracker home">
+        <span class="brand-mark">t</span>
+        <span>thingtracker</span>
+      </a>
+      <div class="topbar-actions">
+        <span class="welcome">Hi, {{ user()?.firstname }}</span>
+        <button class="avatar" type="button" aria-label="Sign out" (click)="signOut()">
+          {{ user()?.firstname?.charAt(0) }}
+        </button>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">YOUR SHARING SPACE</p>
+          <h1>Keep things moving.</h1>
+          <p class="muted">Lend with confidence. Borrow with care.</p>
+        </div>
+        <button class="button primary" type="button" (click)="showCreate.set(!showCreate()); error.set('')">
+          <span class="button-plus">+</span> Lend an item
+        </button>
+      </section>
+
+      @if (error()) {
+        <p class="alert error" role="alert">{{ error() }}</p>
+      }
+      @if (notice()) {
+        <p class="alert success" role="status">{{ notice() }}</p>
+      }
+
+      @if (showCreate()) {
+        <section class="create-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">NEW LOAN</p>
+              <h2>Share something useful</h2>
+            </div>
+            <button type="button" class="icon-button" aria-label="Close form" (click)="showCreate.set(false)">×</button>
+          </div>
+          <form #contractForm="ngForm" (ngSubmit)="createContract()">
+            <div class="form-row">
+              <label>
+                Item name
+                <input name="objectname" [(ngModel)]="newContract.objectname" required placeholder="e.g. Camping tent" />
+              </label>
+              <label>
+                Borrower's user ID
+                <input name="borrowerid" [(ngModel)]="newContract.borrowerid" required placeholder="Ask them for their ID" />
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                Lending date
+                <input name="dateoflending" type="date" [(ngModel)]="newContract.dateoflending" required />
+              </label>
+              <label>
+                Expected return
+                <input name="returndate" type="date" [(ngModel)]="newContract.returndate" [min]="today" required />
+              </label>
+            </div>
+            <label class="file-field">
+              Item photo
+              <input name="avatar" type="file" accept="image/*" (change)="selectAvatar($event)" required />
+              <small>{{ selectedAvatar?.name || 'Choose an image to attach to the loan.' }}</small>
+            </label>
+            <div class="form-actions">
+              <button type="button" class="button secondary" (click)="showCreate.set(false)">Cancel</button>
+              <button class="button primary" type="submit" [disabled]="contractForm.invalid || !selectedAvatar || busy()">
+                {{ busy() ? 'Sending…' : 'Send request' }}
+              </button>
+            </div>
+          </form>
+        </section>
+      }
+
+      <section class="summary-grid" aria-label="Loan summary">
+        <button class="summary-card" [class.selected]="activeTab() === 'incoming'" type="button" (click)="activeTab.set('incoming')">
+          <span class="summary-icon incoming-icon">↓</span>
+          <span><small>To review</small><strong>{{ incoming().length }}</strong></span>
+        </button>
+        <button class="summary-card" [class.selected]="activeTab() === 'outgoing'" type="button" (click)="activeTab.set('outgoing')">
+          <span class="summary-icon outgoing-icon">↑</span>
+          <span><small>Waiting on others</small><strong>{{ outgoing().length }}</strong></span>
+        </button>
+        <button class="summary-card" [class.selected]="activeTab() === 'ongoing'" type="button" (click)="activeTab.set('ongoing')">
+          <span class="summary-icon active-icon">✓</span>
+          <span><small>Ongoing contracts</small><strong>{{ ongoing().length }}</strong></span>
+        </button>
+        <button class="summary-card" [class.selected]="activeTab() === 'completed'" type="button" (click)="activeTab.set('completed')">
+          <span class="summary-icon completed-icon">✓</span>
+          <span><small>Completed</small><strong>{{ completed().length }}</strong></span>
+        </button>
+      </section>
+
+      <section class="contracts-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">YOUR LOANS</p>
+            <h2>
+              {{ activeTab() === 'incoming' ? 'Requests for you' : activeTab() === 'outgoing' ? 'Requests you sent' : activeTab() === 'ongoing' ? 'Ongoing contracts' : 'Completed contracts' }}
+            </h2>
+          </div>
+          <button type="button" class="refresh-button" (click)="refresh()" [disabled]="loading()">
+            {{ loading() ? 'Updating…' : 'Refresh' }}
+          </button>
+        </div>
+
+        @if (loading() && visibleAccounts.length === 0) {
+          <div class="empty-state"><span class="loader"></span><p>Loading your loans…</p></div>
+        } @else if (visibleAccounts.length === 0) {
+          <div class="empty-state">
+            <span class="empty-icon">{{ activeTab() === 'incoming' ? '↓' : activeTab() === 'outgoing' ? '↑' : '✓' }}</span>
+            <h3>{{ activeTab() === 'incoming' ? 'Nothing to review' : activeTab() === 'outgoing' ? 'No requests sent' : activeTab() === 'ongoing' ? 'Nothing on loan yet' : 'No completed contracts yet' }}</h3>
+            <p>
+              {{ activeTab() === 'incoming'
+                ? 'New borrowing requests will show up here.'
+                : activeTab() === 'outgoing'
+                  ? 'When you lend an item, your request will appear here.'
+                  : activeTab() === 'ongoing'
+                    ? 'Accepted loans and return requests will be easy to find here.'
+                    : 'Contracts will appear here after a return is approved.' }}
+            </p>
+            @if (activeTab() === 'outgoing') {
+              <button type="button" class="text-button" (click)="showCreate.set(true)">Lend your first item</button>
+            }
+          </div>
+        } @else {
+          <div class="contract-list">
+            @for (account of visibleAccounts; track account.transactionid) {
+              <article class="contract-card">
+                <div class="item-tile">{{ account.objectname.charAt(0).toUpperCase() }}</div>
+                <div class="contract-details">
+                  <div class="contract-title-row">
+                    <h3>{{ account.objectname }}</h3>
+                    <span class="status" [class.status-pending]="account.status === 'Pending'" [class.status-return]="account.status === 'AwaitingReturnApproval'">
+                      {{ account.status === 'AwaitingReturnApproval' ? 'Return requested' : account.status }}
+                    </span>
+                  </div>
+                  <p class="contract-person">
+                    @if (activeTab() === 'incoming') {
+                      From <strong>{{ account.lendername }}</strong>
+                    } @else if (activeTab() === 'outgoing') {
+                      For <strong>{{ account.borrowername }}</strong>
+                    } @else if (isBorrower(account)) {
+                      Borrowed from <strong>{{ account.lendername }}</strong>
+                    } @else {
+                      Lent to <strong>{{ account.borrowername }}</strong>
+                    }
+                  </p>
+                  <p class="contract-dates">
+                    {{ account.dateoflending ? (account.dateoflending | date: 'mediumDate') : 'Date not set' }}
+                    <span>→</span>
+                    Return by {{ account.returndate | date: 'mediumDate' }}
+                  </p>
+                  <small class="transaction-id">Ref {{ account.transactionid }}</small>
+                </div>
+                <div class="contract-actions">
+                  @if (activeTab() === 'incoming') {
+                    <button class="button secondary compact" type="button" [disabled]="busy()" (click)="reject(account)">Decline</button>
+                    <button class="button primary compact" type="button" [disabled]="busy()" (click)="accept(account)">Accept</button>
+                  } @else if (activeTab() === 'outgoing') {
+                    <button class="button secondary compact" type="button" [disabled]="busy()" (click)="delete(account)">Cancel request</button>
+                  } @else if (activeTab() === 'ongoing' && account.status === 'AwaitingReturnApproval' && isLender(account)) {
+                    <button class="button secondary compact" type="button" [disabled]="busy()" (click)="rejectReturn(account)">Reject Return</button>
+                    <button class="button primary compact" type="button" [disabled]="busy()" (click)="acceptReturn(account)">Accept Return</button>
+                  } @else if (activeTab() === 'ongoing' && isBorrower(account) && account.status === 'Accepted') {
+                    <button class="button secondary compact" type="button" [disabled]="busy()" (click)="requestReturn(account)">Return item</button>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+      <footer class="footer">A simple way to keep good things in circulation.</footer>
+    </main>
+  </div>
+}

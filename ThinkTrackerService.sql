@@ -3,7 +3,16 @@ GO
 
 SELECT * FROM USERS;
 GO
+
+
+------------DO NOT EXECUTE THIS. ONLY FOR TESTING PURPOSES----------
+TRUNCATE TABLE USERS;
+------------DO NOT EXECUTE THIS. ONLY FOR TESTING PURPOSES----------
+
 exec sp_help 'USERS';
+
+
+
 INSERT INTO USERS VALUES('Akshat', 'Sharma', 'akshatsharma24@gmail.com','hashedPassword','XA9T6');
 INSERT INTO USERS VALUES('Shashank', 'Saurabh', 'ssaurabh@gmail.com','hashedPasswordNew','XNEW4');
 
@@ -36,6 +45,10 @@ ALTER TABLE dbo.ACCOUNTS
 ALTER COLUMN RETURNDATE DATE NOT NULL;
 
 SELECT * FROM ACCOUNTS;
+
+------------DO NOT EXECUTE THIS. ONLY FOR TESTING PURPOSES----------
+TRUNCATE TABLE ACCOUNTS;
+------------DO NOT EXECUTE THIS. ONLY FOR TESTING PURPOSES----------
 
 EXEC sp_help 'ACCOUNTS';
 

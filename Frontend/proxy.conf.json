@@ -1,0 +1,22 @@
+{
+  "/register": {
+    "target": "https://localhost:7041",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/login": {
+    "target": "https://localhost:7041",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/test": {
+    "target": "https://localhost:7041",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api": {
+    "target": "https://localhost:7205",
+    "secure": false,
+    "changeOrigin": true
+  }
+}
