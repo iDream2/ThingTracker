@@ -587,6 +587,13 @@ label small {
   text-transform: uppercase;
 }
 
+.item-image {
+  width: 54px;
+  height: 54px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
 .contract-details {
   min-width: 0;
 }
@@ -815,6 +822,11 @@ label small {
   }
 
   .item-tile {
+    width: 44px;
+    height: 44px;
+  }
+
+  .item-image {
     width: 44px;
     height: 44px;
   }

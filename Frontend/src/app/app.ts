@@ -7,6 +7,8 @@ import { Account, CreateContract, CurrentUser, TrackerApi } from './tracker-api'
 type AuthMode = 'login' | 'register';
 type ContractTab = 'incoming' | 'outgoing' | 'ongoing' | 'completed';
 
+const cloudinaryCloudName = 'dcocnm2lr';
+
 @Component({
   selector: 'app-root',
   imports: [DatePipe, FormsModule],
@@ -56,6 +58,22 @@ export class App implements OnInit {
       case 'completed':
         return this.completed();
     }
+  }
+
+  imageUrl(account: Account): string | null {
+    if (!account.avatarPublicId) {
+      return null;
+    }
+
+    const publicId = account.avatarPublicId
+      .split('/')
+      .map((segment) => encodeURIComponent(segment))
+      .join('/');
+    const version = account.avatarVersion
+      ? `v${encodeURIComponent(account.avatarVersion)}/`
+      : '';
+
+    return `https://res.cloudinary.com/${cloudinaryCloudName}/image/upload/${version}${publicId}`;
   }
 
   setAuthMode(mode: AuthMode): void {

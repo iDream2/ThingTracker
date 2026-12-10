@@ -15,6 +15,8 @@ export interface Account {
   transactionid: string;
   lenderid: string;
   borrowerid: string;
+  avatarPublicId: string;
+  avatarVersion: string | null;
   objectname: string;
   lendername: string;
   borrowername: string;

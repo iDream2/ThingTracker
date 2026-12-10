@@ -84,9 +84,7 @@
       </a>
       <div class="topbar-actions">
         <span class="welcome">Hi, {{ user()?.firstname }}</span>
-        <button class="avatar" type="button" aria-label="Sign out" (click)="signOut()">
-          {{ user()?.firstname?.charAt(0) }}
-        </button>
+        <button class="button secondary" type="button" (click)="signOut()">Log out</button>
       </div>
     </header>
 
@@ -209,7 +207,11 @@
           <div class="contract-list">
             @for (account of visibleAccounts; track account.transactionid) {
               <article class="contract-card">
-                <div class="item-tile">{{ account.objectname.charAt(0).toUpperCase() }}</div>
+                @if (imageUrl(account); as image) {
+                  <img class="item-image" [src]="image" [alt]="account.objectname" />
+                } @else {
+                  <div class="item-tile">{{ account.objectname.charAt(0).toUpperCase() }}</div>
+                }
                 <div class="contract-details">
                   <div class="contract-title-row">
                     <h3>{{ account.objectname }}</h3>
