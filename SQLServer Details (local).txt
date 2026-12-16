@@ -1,0 +1,5 @@
+SQLServer Details (local) - 
+
+Server Name - localhost\SQLEXPRESS
+Authentication - Windows Authentication
+User Name - Dev2002\akash

@@ -113,6 +113,9 @@ namespace ThingTrackerAPILayer.Controllers
         [HttpPost("createContract")]
         public async Task<IActionResult> CreateContract([FromForm] RecieveDataDTO dataRecieved)
         {
+            _repository.checkDatabaseDetails();
+
+
             Console.WriteLine("\nInside Create Contract Method\n");
             //Things to add -
             //1) Create an unique transactionID and set it to a variable
@@ -133,7 +136,7 @@ namespace ThingTrackerAPILayer.Controllers
             //You also have to check if the borrower exists in the database - 
             using var request = new HttpRequestMessage(
                 HttpMethod.Get,
-                $"https://localhost:7041/internalAPI/details/check/{borrowerId}");
+                $"https://thingtrackerauthservice-huhefzfhbagdeuh6.southindia-01.azurewebsites.net/internalAPI/details/check/{borrowerId}");
 
             
             request.Headers.Authorization = AuthenticationHeaderValue.Parse(token);
@@ -153,7 +156,7 @@ namespace ThingTrackerAPILayer.Controllers
 
             using var requestForBorrowerFirstName = new HttpRequestMessage(
                 HttpMethod.Get,
-                $"https://localhost:7041/internalAPI/details/{borrowerId}"
+                $"https://thingtrackerauthservice-huhefzfhbagdeuh6.southindia-01.azurewebsites.net/internalAPI/details/{borrowerId}"
                 );
 
             requestForBorrowerFirstName.Headers.Authorization = AuthenticationHeaderValue.Parse(token);
@@ -162,7 +165,7 @@ namespace ThingTrackerAPILayer.Controllers
 
             using var requestForLenderFirstName = new HttpRequestMessage(
                 HttpMethod.Get,
-                $"https://localhost:7041/internalAPI/details/{lenderId}"
+                $"https://thingtrackerauthservice-huhefzfhbagdeuh6.southindia-01.azurewebsites.net/internalAPI/details/{lenderId}"
                 );
 
             requestForLenderFirstName.Headers.Authorization = AuthenticationHeaderValue.Parse(token);
@@ -202,7 +205,7 @@ namespace ThingTrackerAPILayer.Controllers
             Console.WriteLine($"Cloudinary Status - {uploadResult.StatusCode}");
             Console.WriteLine($"Public Cloudinary ID for the image - {uploadResult.PublicId}");
             Console.WriteLine($"Cloudinary Status - {uploadResult.Version}");
-            Console.WriteLine($"Cloudinary Status - {uploadResult?.Error?.Message}");
+            Console.WriteLine($"Cloudinary Error message - {uploadResult?.Error?.Message}");
 
 
 
@@ -347,6 +350,9 @@ namespace ThingTrackerAPILayer.Controllers
         [HttpGet("incomingPendingContracts")] 
         public async Task<IActionResult> IncomingPendingContracts()
         {
+
+            _repository.checkDatabaseDetails();
+
             //You are the borrower and you have to either delete or accept the contract. //
             string borrowerId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             

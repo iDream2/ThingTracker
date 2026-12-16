@@ -32,7 +32,14 @@ namespace DataAccessLayer
             
         }
 
+        public void checkDatabaseDetails()
+        {
+            var response = _context.Database.GetDbConnection();
 
+            Console.WriteLine($"Server: {response.DataSource}");
+            Console.WriteLine($"Database: {response.Database} ");
+
+        }
 
 
         public async Task<User> LoginUser(User user)

@@ -122,6 +122,9 @@ namespace APILayer.Controllers
         [HttpPost("/login")]
         public async Task<IActionResult> LoginUser(LoginDTO loginDTO)
         {
+            
+            _repository.checkDatabaseDetails();
+
             User user = new User
             {
                 Email = loginDTO.Email,

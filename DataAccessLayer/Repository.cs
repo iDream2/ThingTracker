@@ -62,11 +62,21 @@ namespace DataAccessLayer
 
 
 
+        public void checkDatabaseDetails() {
+            var response =  _context.Database.GetDbConnection();
+
+            Console.WriteLine($"Server: {response.DataSource}");
+            Console.WriteLine($"Database: {response.Database} ");
+        
+        }
+
 
         //This is for the lender to create a Pending contract
 
         public async Task<bool> SetAccountData(Account account)
         {
+            
+
             Console.WriteLine("\nInside the SetAccount method in repository - \n");
             Console.WriteLine($"\nThis is the account object pushed into the table - {account} \n");
 

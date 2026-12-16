@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using ThingTrackerAPILayer.DTOs;
 using ThingTrackerAPILayer.Services;
+using Microsoft.Data.SqlClient;
 
 namespace ThingTrackerAPILayer
 {
@@ -30,6 +31,42 @@ namespace ThingTrackerAPILayer
             //Register Cloudinary Services -
             builder.Services.Configure<CloudinarySettings>(builder.Configuration.GetSection("CloudinarySettings"));
             builder.Services.AddScoped<CloudinaryService>();
+
+
+
+
+            // TO BE DELETED LATER, JUST CHECKING THE CONFIGURATION AND THE LOCAL CONNECTION ISSUE.
+
+            var root = (IConfigurationRoot)builder.Configuration;
+
+            foreach (var provider in root.Providers)
+            {
+                if(provider.TryGet("ConnectionStrings:THINGTRACKERSERVICEDB", out var value))
+                {
+                    var server = new SqlConnection(value).DataSource;
+                    Console.WriteLine($"{provider}:{server}");
+                    
+                }
+                
+            }
+
+
+
+            //Adding CORS policy to allow requests from the frontend application
+            var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+
+
+
+            //CORS policy configuration
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("FrontendPolicy", policy =>
+                {
+                    policy.WithOrigins(allowedOrigins)
+                           .AllowAnyMethod()
+                           .AllowAnyHeader();
+                });
+            });
 
 
             //JWT configuration for validating the users
@@ -57,7 +94,20 @@ namespace ThingTrackerAPILayer
             });
 
             //register DBContext-
-            builder.Services.AddDbContext<ThingtrackerservicedbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("THINGTRACKERSERVICEDB")));
+            builder.Services.AddDbContext<ThingtrackerservicedbContext>(options => options.UseSqlServer(
+                builder.Configuration.GetConnectionString("THINGTRACKERSERVICEDB"),
+                sqlOptions => {
+                    sqlOptions.EnableRetryOnFailure(
+                        maxRetryCount: 5,
+                        maxRetryDelay: TimeSpan.FromSeconds(10),
+                        errorNumbersToAdd: null
+
+
+                        );
+                }
+
+
+                ));
 
             //register Reposittory
             builder.Services.AddScoped<Repository>();
@@ -78,7 +128,7 @@ namespace ThingTrackerAPILayer
             app.UseAuthentication();
             app.UseAuthorization();
 
-
+            app.UseCors("FrontendPolicy");
             app.MapControllers();
 
             app.Run();

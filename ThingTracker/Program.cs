@@ -23,9 +23,37 @@ namespace APILayer
             //Password Hasher Service
             builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
+            
+
+            var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+
+           
+
+            //CORS policy configuration
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("FrontendPolicy", policy =>
+                {
+                    policy.WithOrigins(allowedOrigins)
+                           .AllowAnyMethod()
+                           .AllowAnyHeader();
+                });
+            });
+
 
             builder.Services.AddScoped<Repository>(); //registered the Repository
-            builder.Services.AddDbContext<ThingtrackerauthenticationdbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("AuthenticationDB"))); //this is the registration of DbContext; the connection string is stored in appsettings.json
+            builder.Services.AddDbContext<ThingtrackerauthenticationdbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("AuthenticationDB"),
+                sqlOptions => { 
+                    sqlOptions.EnableRetryOnFailure(
+                        maxRetryCount: 5,
+                        maxRetryDelay: TimeSpan.FromSeconds(10),
+                        errorNumbersToAdd: null
+
+
+                        ); 
+                }
+
+                )); //this is the registration of DbContext; the connection string is stored in appsettings.json. Added retry on failure to handle transient failures when connecting to the database.
 
             builder.Services.AddSwaggerGen();
             builder.Services.AddEndpointsApiExplorer();
@@ -75,6 +103,7 @@ namespace APILayer
             }
 
             app.UseHttpsRedirection();
+            app.UseCors("FrontendPolicy");
 
             app.UseAuthentication();
             app.UseAuthorization();
