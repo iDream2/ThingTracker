@@ -112,6 +112,10 @@ label small {
   font-weight: 400;
 }
 
+.date-error {
+  color: #b42318;
+}
+
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

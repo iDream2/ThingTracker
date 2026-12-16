@@ -1,21 +1,21 @@
 {
   "/register": {
-    "target": "https://localhost:7041",
+    "target": "https://thingtrackerauthservice-huhefzfhbagdeuh6.southindia-01.azurewebsites.net",
     "secure": false,
     "changeOrigin": true
   },
   "/login": {
-    "target": "https://localhost:7041",
+    "target": "https://thingtrackerauthservice-huhefzfhbagdeuh6.southindia-01.azurewebsites.net",
     "secure": false,
     "changeOrigin": true
   },
   "/test": {
-    "target": "https://localhost:7041",
+    "target": "https://thingtrackerauthservice-huhefzfhbagdeuh6.southindia-01.azurewebsites.net",
     "secure": false,
     "changeOrigin": true
   },
   "/api": {
-    "target": "https://localhost:7205",
+    "target": "https://thingtrackermainservice-anaza2hae9d2gwdk.southindia-01.azurewebsites.net",
     "secure": false,
     "changeOrigin": true
   }

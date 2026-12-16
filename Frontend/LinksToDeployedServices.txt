@@ -1,0 +1,2 @@
+Main service - https://thingtrackermainservice-anaza2hae9d2gwdk.southindia-01.azurewebsites.net
+Authentication Service - https://thingtrackerauthservice-huhefzfhbagdeuh6.southindia-01.azurewebsites.net/

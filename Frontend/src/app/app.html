@@ -130,11 +130,33 @@
             <div class="form-row">
               <label>
                 Lending date
-                <input name="dateoflending" type="date" [(ngModel)]="newContract.dateoflending" required />
+                <input
+                  name="dateoflending"
+                  type="date"
+                  [(ngModel)]="newContract.dateoflending"
+                  [min]="today"
+                  required
+                />
+                @if (newContract.dateoflending && newContract.dateoflending < today) {
+                  <small class="date-error">Choose today or a later date.</small>
+                }
               </label>
               <label>
                 Expected return
-                <input name="returndate" type="date" [(ngModel)]="newContract.returndate" [min]="today" required />
+                <input
+                  name="returndate"
+                  type="date"
+                  [(ngModel)]="newContract.returndate"
+                  [min]="minimumReturnDate"
+                  required
+                />
+                @if (
+                  newContract.dateoflending &&
+                  newContract.returndate &&
+                  newContract.returndate <= newContract.dateoflending
+                ) {
+                  <small class="date-error">Return date must be after the lending date.</small>
+                }
               </label>
             </div>
             <label class="file-field">
@@ -144,7 +166,11 @@
             </label>
             <div class="form-actions">
               <button type="button" class="button secondary" (click)="showCreate.set(false)">Cancel</button>
-              <button class="button primary" type="submit" [disabled]="contractForm.invalid || !selectedAvatar || busy()">
+              <button
+                class="button primary"
+                type="submit"
+                [disabled]="contractForm.invalid || !contractDatesValid || !selectedAvatar || busy()"
+              >
                 {{ busy() ? 'Sending…' : 'Send request' }}
               </button>
             </div>

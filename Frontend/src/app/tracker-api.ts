@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { environment } from '../environments/environment';
 
 export interface AuthResponse {
   token: string;
@@ -58,43 +59,53 @@ export class TrackerApi {
   }
 
   register(user: RegisterRequest): Observable<string> {
-    return this.http.post('/register', user, { responseType: 'text' });
+    return this.http.post(`${environment.authenticationServiceUrl}/register`, user, {
+      responseType: 'text',
+    });
   }
 
   login(email: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>('/login', { email, password });
+    return this.http.post<AuthResponse>(`${environment.authenticationServiceUrl}/login`, {
+      email,
+      password,
+    });
   }
 
   currentUser(): Observable<CurrentUser> {
-    return this.http.get<CurrentUser>('/test', { headers: this.authHeaders() });
+    return this.http.get<CurrentUser>(`${environment.authenticationServiceUrl}/test`, {
+      headers: this.authHeaders(),
+    });
   }
 
   incoming(): Observable<Account[]> {
-    return this.http.get<Account[]>('/api/Account/incomingPendingContracts', {
-      headers: this.authHeaders(),
-    });
+    return this.http.get<Account[]>(
+      `${environment.mainServiceUrl}/api/Account/incomingPendingContracts`,
+      { headers: this.authHeaders() },
+    );
   }
 
   outgoing(): Observable<Account[]> {
-    return this.http.get<Account[]>('/api/Account/OutgoingPendingContracts', {
-      headers: this.authHeaders(),
-    });
+    return this.http.get<Account[]>(
+      `${environment.mainServiceUrl}/api/Account/OutgoingPendingContracts`,
+      { headers: this.authHeaders() },
+    );
   }
 
   ongoing(): Observable<Account[]> {
-    return this.http.get<Account[]>('/api/Account/OngoingContracts', {
+    return this.http.get<Account[]>(`${environment.mainServiceUrl}/api/Account/OngoingContracts`, {
       headers: this.authHeaders(),
     });
   }
 
   completed(): Observable<Account[]> {
-    return this.http.get<Account[]>('/api/Account/CompletedContracts', {
-      headers: this.authHeaders(),
-    });
+    return this.http.get<Account[]>(
+      `${environment.mainServiceUrl}/api/Account/CompletedContracts`,
+      { headers: this.authHeaders() },
+    );
   }
 
   createContract(form: FormData): Observable<string> {
-    return this.http.post('/api/Account/createContract', form, {
+    return this.http.post(`${environment.mainServiceUrl}/api/Account/createContract`, form, {
       headers: this.authHeaders(),
       responseType: 'text',
     });
@@ -102,7 +113,7 @@ export class TrackerApi {
 
   accept(transactionId: string): Observable<string> {
     return this.http.post(
-      `/api/Account/${encodeURIComponent(transactionId)}/accept`,
+      `${environment.mainServiceUrl}/api/Account/${encodeURIComponent(transactionId)}/accept`,
       {},
       { headers: this.authHeaders(), responseType: 'text' },
     );
@@ -110,7 +121,7 @@ export class TrackerApi {
 
   reject(transactionId: string): Observable<string> {
     return this.http.post(
-      `/api/Account/${encodeURIComponent(transactionId)}/reject`,
+      `${environment.mainServiceUrl}/api/Account/${encodeURIComponent(transactionId)}/reject`,
       {},
       { headers: this.authHeaders(), responseType: 'text' },
     );
@@ -118,7 +129,7 @@ export class TrackerApi {
 
   delete(transactionId: string): Observable<string> {
     const params = new HttpParams().set('transactionId', transactionId);
-    return this.http.delete('/api/Account', {
+    return this.http.delete(`${environment.mainServiceUrl}/api/Account`, {
       headers: this.authHeaders(),
       params,
       responseType: 'text',
@@ -127,14 +138,14 @@ export class TrackerApi {
 
   returnItem(transactionId: string): Observable<string> {
     return this.http.get(
-      `/api/Account/${encodeURIComponent(transactionId)}/ReturnItem`,
+      `${environment.mainServiceUrl}/api/Account/${encodeURIComponent(transactionId)}/ReturnItem`,
       { headers: this.authHeaders(), responseType: 'text' },
     );
   }
 
   acceptReturn(transactionId: string): Observable<string> {
     return this.http.post(
-      `/api/Account/${encodeURIComponent(transactionId)}/acceptReturnRequest`,
+      `${environment.mainServiceUrl}/api/Account/${encodeURIComponent(transactionId)}/acceptReturnRequest`,
       {},
       { headers: this.authHeaders(), responseType: 'text' },
     );
@@ -142,7 +153,7 @@ export class TrackerApi {
 
   rejectReturn(transactionId: string): Observable<string> {
     return this.http.post(
-      `/api/Account/${encodeURIComponent(transactionId)}/rejectReturnRequest`,
+      `${environment.mainServiceUrl}/api/Account/${encodeURIComponent(transactionId)}/rejectReturnRequest`,
       {},
       { headers: this.authHeaders(), responseType: 'text' },
     );

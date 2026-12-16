@@ -28,7 +28,7 @@ export class App implements OnInit {
   readonly showCreate = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
-  readonly today = new Date().toISOString().slice(0, 10);
+  readonly today = this.toDateInputValue(new Date());
   selectedAvatar: File | null = null;
 
   credentials = { firstname: '', lastname: '', email: '', password: '' };
@@ -58,6 +58,21 @@ export class App implements OnInit {
       case 'completed':
         return this.completed();
     }
+  }
+
+  get minimumReturnDate(): string {
+    if (!this.newContract.dateoflending) {
+      return this.today;
+    }
+
+    const date = new Date(`${this.newContract.dateoflending}T00:00:00`);
+    date.setDate(date.getDate() + 1);
+    return this.toDateInputValue(date);
+  }
+
+  get contractDatesValid(): boolean {
+    const { dateoflending, returndate } = this.newContract;
+    return Boolean(dateoflending && returndate && dateoflending >= this.today && returndate > dateoflending);
   }
 
   imageUrl(account: Account): string | null {
@@ -145,6 +160,19 @@ export class App implements OnInit {
   }
 
   createContract(): void {
+    if (!this.newContract.dateoflending || this.newContract.dateoflending < this.today) {
+      this.error.set('The lending date must be today or later.');
+      return;
+    }
+
+    if (
+      !this.newContract.returndate ||
+      this.newContract.returndate <= this.newContract.dateoflending
+    ) {
+      this.error.set('The return date must be after the lending date.');
+      return;
+    }
+
     if (!this.selectedAvatar) {
       this.error.set('Choose a photo for the item.');
       return;
@@ -276,5 +304,11 @@ export class App implements OnInit {
 
   private errorMessage(error: unknown): string {
     return this.api.errorMessage(error);
+  }
+
+  private toDateInputValue(date: Date): string {
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
   }
 }
